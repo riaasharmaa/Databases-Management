@@ -1,0 +1,182 @@
+CS 564: Project Stage 1
+Group: G11
+Members: Ria Sharma, Kushal, Ayush Garg
+
+================================================================================
+WORK BREAKDOWN
+================================================================================
+
+All three of us worked together to brainstorm the idea for the application, and finalize 
+the database ER diagram. Kushal initially drew the ER diagram on paper, laying out the 
+entities, relationships, and constraints, which was later refined and formalized into a 
+digital version with everyone's feedback. 
+
+Ria focused on writing the application description, drafting detailed domain constraints, 
+and preparing the table schemas to ensure correctness. 
+
+Ayush contributed by writing the justification for is-a hierarchy, reviewing the relational 
+translation, ensuring all requirements like the weak entity, 1–1 and 1–many relationships, 
+and the is-a hierarchy were properly addressed, and helped polish the final write-up for 
+clarity and completeness.
+
+================================================================================
+APPLICATION DESCRIPTION
+================================================================================
+
+Many universities struggle with managing shared academic equipment, as manual checkout 
+processes often lead to misplaced items, inefficient tracking, and limited accessibility 
+for students. Without a reliable system, staff spend extra time monitoring inventory and 
+students face barriers in borrowing the tools they need for coursework or projects.
+
+Our proposed Campus Equipment Lending System addresses these challenges by providing a 
+streamlined platform for borrowing and managing resources like cameras, laptops, and lab 
+kits from the university's media lab. The system maintains a central database of users, 
+distinguishing between students who borrow equipment and staff who manage inventory. Each 
+equipment item is uniquely tagged with an RFID for efficient real-time tracking, and every 
+loan transaction is logged with details such as checkout time, due date, and return status. 
+
+Students can easily request and check out items, while staff members oversee usage and 
+ensure accountability. By digitizing this process, the system reduces equipment loss, 
+improves transparency, and enhances accessibility, ensuring valuable academic resources 
+are available when needed.
+
+================================================================================
+ENTITY SETS, KEYS, AND RELATIONAL TRANSLATION
+================================================================================
+
+Entity Set                    | Attributes (Primary Keys, Foreign Keys)
+------------------------------|--------------------------------------------
+User                          | (user_id PK, name, email UNIQUE, phone)
+Student                       | (user_id PK/FK → User, major, grad_year)
+Staff                         | (user_id PK/FK → User, role, office)
+EquipmentItem                 | (item_id PK, name, category, condition, 
+                              |  location, serial_no UNIQUE, purchase_date)
+RFIDTag                       | (tag_id PK, item_id UNIQUE NOT NULL FK → EquipmentItem, 
+                              |  assigned_at)
+Loan                          | (item_id FK → EquipmentItem, loan_seq, 
+                              |  borrower_id FK → Student, checkout_time, due_time, 
+                              |  return_time NULL, status, staff_out_id FK → Staff NULL, 
+                              |  staff_in_id FK → Staff NULL)
+                              | PRIMARY KEY(item_id, loan_seq)
+
+================================================================================
+DOMAIN CONSTRAINTS
+================================================================================
+
+Each attribute in the database must follow strict data type and integrity constraints to 
+ensure correctness and prevent invalid states.
+
+1. DATA TYPES & IDENTIFIERS
+   • user_id, item_id, tag_id, and loan_seq are integers and serve as unique identifiers 
+     in their respective tables (Loan uses the composite key (item_id, loan_seq))
+   • Textual attributes such as name, email, phone, role, office, category, condition, 
+     location, and serial_no are strings
+   • Date/time attributes such as purchase_date, assigned_at, checkout_time, due_time, 
+     and return_time must be valid DATE/TIMESTAMP values
+
+2. USER TABLE CONSTRAINTS
+   • name must be a non-empty string
+   • email must follow a valid email format (e.g., netid@wisc.edu) and be UNIQUE across 
+     all users
+   • phone is stored as a string and must match a valid phone pattern; if international 
+     numbers are allowed, store with country code
+
+3. STUDENT TABLE CONSTRAINTS
+   • user_id must reference an existing User(user_id)
+   • grad_year is an integer within a reasonable academic window 
+     (e.g., current_year…current_year+10)
+   • major is a non-empty string drawn from the university's approved majors (or 
+     validated against a controlled list, if available)
+
+4. STAFF TABLE CONSTRAINTS
+   • user_id must reference an existing User(user_id)
+   • role must be one of a predefined set (e.g., "Clerk", "Manager", "Technician")
+   • office is a non-empty string
+
+5. EQUIPMENTITEM TABLE CONSTRAINTS
+   • name is non-empty
+   • category is restricted to a controlled vocabulary such as "Camera", "Laptop", 
+     "Lens", "Audio", "LabKit", "Other"
+   • condition must be one of "Excellent", "Good", "Fair", "Repair"
+   • location is non-empty
+   • serial_no is UNIQUE and non-null to prevent duplicate inventory entries
+   • purchase_date must be a date on or before today (future purchase dates are not 
+     allowed)
+
+6. RFIDTAG TABLE CONSTRAINTS (enforcing 1–1 with EquipmentItem)
+   • item_id must reference an existing EquipmentItem(item_id), be NOT NULL, and be 
+     UNIQUE to ensure each item has at most one tag and each tag belongs to exactly 
+     one item
+   • assigned_at must be a valid timestamp on or before now
+
+7. LOAN TABLE CONSTRAINTS (weak entity identified by EquipmentItem)
+   • The primary key is composite: (item_id, loan_seq)
+   • loan_seq is a positive integer unique per item_id and represents the sequence 
+     number of loans for that item
+   • item_id must reference an existing EquipmentItem(item_id); deleting an item should 
+     cascade to its loans
+   • borrower_id must reference an existing Student(user_id) (we assume that only 
+     students can borrow)
+   • staff_out_id and staff_in_id (when set) must reference existing Staff(user_id)
+   • status must be one of "CheckedOut", "Returned", "Overdue", or "Canceled"
+   • Temporal constraints: due_time >= checkout_time; if return_time is not null, then 
+     return_time >= checkout_time
+
+8. ADDITIONAL LOAN CONSTRAINTS
+   • Max duration: due_time - checkout_time must not exceed the policy limit 
+     (e.g., 14 days)
+   • Overdue rule: a loan becomes "Overdue" if current_time > due_time and 
+     return_time is null
+
+9. NOT-NULL REQUIREMENTS (essential fields)
+   • User.user_id, User.name, User.email
+   • Student.user_id, Staff.user_id
+   • EquipmentItem.item_id, EquipmentItem.name, EquipmentItem.category, 
+     EquipmentItem.condition, EquipmentItem.serial_no
+   • RFIDTag.tag_id, RFIDTag.item_id
+   • Loan.item_id, Loan.loan_seq, Loan.borrower_id, Loan.checkout_time, 
+     Loan.due_time, Loan.status
+   • (Loan.staff_out_id becomes required once the checkout is recorded; Loan.staff_in_id 
+     and Loan.return_time become required at return)
+
+10. UNIQUENESS & DUPLICATION PREVENTION
+    • User.email and EquipmentItem.serial_no are UNIQUE
+    • RFIDTag.item_id is UNIQUE to enforce the 1–1 mapping
+    • The (item_id, loan_seq) pair in Loan is the PRIMARY KEY to prevent duplicate loan 
+      records for the same item/sequence
+
+11. FOREIGN KEY INTEGRITY (relationships)
+    • Student.user_id → User.user_id
+    • Staff.user_id → User.user_id
+    • RFIDTag.item_id → EquipmentItem.item_id
+    • Loan.item_id → EquipmentItem.item_id
+    • Loan.borrower_id → Student.user_id
+    • Loan.staff_out_id → Staff.user_id (nullable until checkout recorded)
+    • Loan.staff_in_id → Staff.user_id (nullable until returned)
+
+These constraints collectively enforce data integrity, referential integrity, and business 
+policy for the lending workflow, while cleanly capturing the 1–1 (EquipmentItem↔RFIDTag), 
+1–many (EquipmentItem→Loan, Student→Loan), weak entity (Loan), and is-a hierarchy 
+(User→Student/Staff).
+
+================================================================================
+JUSTIFICATION FOR "IS-A" HIERARCHY TRANSLATION
+================================================================================
+
+The is-a hierarchy in our system (User → Student, Staff) can be translated using the 
+Object-Oriented (OO) Approach, the Null Value Approach, or the E/R Approach. 
+
+We chose the OO Approach, where User is stored as a base table containing common 
+attributes, and Student and Staff are represented as separate tables keyed by user_id. 
+This allows us to enforce role-specific constraints, avoid unnecessary NULL values, and 
+keep the schema clean and extensible. If new user roles are introduced in the future, 
+they can be added easily as new subclasses without disrupting the existing structure.
+
+We did not use the Null Value Approach because it would lead to many unused fields in a 
+single user table, wasting storage and complicating queries. Similarly, we avoided the 
+E/R Approach, since combining all subclasses into one relation with a role indicator 
+would weaken data integrity and make it harder to enforce constraints unique to students 
+or staff. 
+
+The OO Approach strikes the best balance between efficiency, maintainability, and logical 
+clarity for our application.

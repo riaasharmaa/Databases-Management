@@ -1,0 +1,17 @@
+CS 564 Project Stage 2
+Group: G11
+Members: Ria Sharma, Kushal, Ayush Garg
+
+Full Names and Email Addresses:
+- Ria Sharma (rsharma78@wisc.edu)
+- Kushal (kushal@wisc.edu) 
+- Ayush Garg (ayush@wisc.edu)
+
+Work Breakdown:
+All three group members collaborated on this Stage 2 project. Ria focused on setting up the SQLite database environment, creating the table schemas according to the provided specifications, importing the CSV data, and writing queries q1-q4. Kushal contributed by writing queries q5-q7 and testing the database functionality. Ayush completed queries q8-q10 and helped with debugging and validation of all queries. We worked together to ensure all queries met the exact specifications and tested them thoroughly against the imported HR database.
+
+Each member contributed equally to the project:
+- Database setup and data import
+- Query development and testing
+- Documentation and submission preparation
+- Code review and debugging
